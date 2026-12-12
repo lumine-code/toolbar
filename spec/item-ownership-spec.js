@@ -52,6 +52,62 @@ describe("toolbar returned item ownership", () => {
     expect(main.view.drawGutter).toHaveBeenCalledTimes(1);
   });
 
+  it("coalesces visible gutter work and rejects a retired panel's callback after a remount", () => {
+    lumine.config.set("toolbar.useGutter", true);
+    item(firstGroup, "first", 1);
+    const view = main.view;
+    view.gutterFrame.cancel();
+    const owner = view.element.ownerDocument.defaultView;
+    const request = spyOn(owner, "requestAnimationFrame").and.callThrough();
+    const cancel = spyOn(owner, "cancelAnimationFrame").and.callThrough();
+    const measure = spyOn(view, "updateGutter");
+    view.drawGutter();
+    view.drawGutter();
+    view.element.dispatchEvent(new Event("scroll"));
+    expect(request).toHaveBeenCalledTimes(1);
+    const previous = request.calls.first();
+    view.hide();
+    expect(cancel).toHaveBeenCalledWith(previous.returnValue);
+    expect(view.gutterFrame.pending).toBeFalse();
+    view.show();
+    previous.args[0](10);
+    expect(measure).not.toHaveBeenCalled();
+    expect(view.gutterFrame.pending).toBeTrue();
+    view.destroy();
+    expect(view.gutterFrame.pending).toBeFalse();
+  });
+
+  it("stops scheduling and clears both shadows while gutters are disabled", () => {
+    lumine.config.set("toolbar.useGutter", true);
+    item(firstGroup, "first", 1);
+    const view = main.view;
+    view.element.classList.add("gutter-start", "gutter-end");
+    expect(view.gutterFrame.pending).toBeTrue();
+    lumine.config.set("toolbar.useGutter", false);
+    view.element.dispatchEvent(new Event("scroll"));
+    item(secondGroup, "second", 2);
+    expect(view.gutterFrame.pending).toBeFalse();
+    expect(view.element.classList.contains("gutter-start")).toBeFalse();
+    expect(view.element.classList.contains("gutter-end")).toBeFalse();
+    lumine.config.set("toolbar.useGutter", true);
+    expect(view.gutterFrame.pending).toBeTrue();
+  });
+
+  it("releases a panel returned after synchronous teardown during registration", () => {
+    lumine.config.set("toolbar.useGutter", true);
+    const view = main.view;
+    const panel = { destroy: jasmine.createSpy("retire panel") };
+    spyOn(view, "createPanel").and.callFake(() => {
+      view.destroy();
+      return panel;
+    });
+    item(firstGroup, "first", 1);
+    expect(panel.destroy).toHaveBeenCalledTimes(1);
+    expect(view.panel).toBeNull();
+    expect(view.gutterWindow).toBeNull();
+    expect(view.gutterFrame.pending).toBeFalse();
+  });
+
   it("releases a button's tooltip and listeners once without removing a shared iconset", () => {
     const addTooltip = lumine.tooltips.add.bind(lumine.tooltips);
     let tooltip;
