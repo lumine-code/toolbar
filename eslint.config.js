@@ -23,12 +23,7 @@ module.exports = [
     },
   },
   {
-    files: ["eslint.config.js", "spec/**"],
-    languageOptions: {
-      globals: {
-        ...globals.jasmine,
-      },
-    },
+    files: ["eslint.config.js", "test/integration/**"],
     rules: {
       "n/no-missing-require": "off",
       "n/no-unpublished-require": "off",

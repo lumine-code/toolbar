@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { Disposable } = require("lumine");
 
 describe("toolbar service retirement", () => {
@@ -5,7 +7,7 @@ describe("toolbar service retirement", () => {
 
   beforeEach(async () => {
     workspace = lumine.views.getView(lumine.workspace);
-    jasmine.attachToDOM(workspace);
+    globalThis.attachToDOM(workspace);
     consumer = lumine.packages.serviceHub.consume("toolbar", "^1.0.0", (value) => {
       factory = value;
       return new Disposable();
@@ -24,32 +26,32 @@ describe("toolbar service retirement", () => {
     const retained = factory;
     await lumine.packages.deactivatePackage("toolbar");
     const item = retained("late").addButton({ text: "Late", callback() {}, tooltip: "Late" });
-    expect(workspace.querySelectorAll(".toolbar").length).toBe(0);
-    expect(item.element).toBeNull();
+    assert.equal(workspace.querySelectorAll(".toolbar").length, 0);
+    assert.equal(item.element, null);
     main = (await lumine.packages.activatePackage("toolbar")).mainModule;
     const current = main.view;
     retained("late-again").addSpacer();
-    expect(workspace.querySelectorAll(".toolbar").length).toBe(0);
-    expect(main.view).toBe(current);
-    expect(current.items.length).toBe(0);
+    assert.equal(workspace.querySelectorAll(".toolbar").length, 0);
+    assert.equal(main.view, current);
+    assert.equal(current.items.length, 0);
   });
 
-  it("does not allocate tooltips or icon styles through a retained manager", async () => {
+  it("does not allocate tooltips or icon styles through a retained manager", async (t) => {
     const manager = factory("retained");
     await lumine.packages.deactivatePackage("toolbar");
-    spyOn(lumine.tooltips, "add").and.callThrough();
+    t.mock.method(lumine.tooltips, "add");
     const button = manager.addButton({
       icon: "gear",
       iconset: "fa",
       callback() {},
       tooltip: "Late",
     });
-    expect(lumine.tooltips.add).not.toHaveBeenCalled();
-    expect(document.head.querySelector('link[href*="toolbar/iconsets/"]')).toBeNull();
-    expect(button.element).toBeNull();
+    assert.equal(lumine.tooltips.add.mock.callCount(), 0);
+    assert.equal(document.head.querySelector('link[href*="toolbar/iconsets/"]'), null);
+    assert.equal(button.element, null);
     button.setEnabled(true);
     button.setSelected(true);
-    expect(button.getSelected()).toBe(false);
+    assert.equal(button.getSelected(), false);
     button.destroy();
     manager.removeItems();
   });
@@ -60,9 +62,9 @@ describe("toolbar service retirement", () => {
     workspace.appendChild(item);
     await lumine.packages.deactivatePackage("toolbar");
     const handle = manager.addItem({ element: item });
-    expect(item.parentElement).toBe(workspace);
+    assert.equal(item.parentElement, workspace);
     handle.destroy();
-    expect(item.parentElement).toBe(workspace);
+    assert.equal(item.parentElement, workspace);
     item.remove();
   });
 
@@ -79,17 +81,19 @@ describe("toolbar service retirement", () => {
       }),
     );
     await lumine.packages.deactivatePackage("toolbar");
-    expect(main.view.element.contains(replacement.element)).toBe(true);
-    expect(workspace.querySelectorAll(".toolbar").length).toBe(1);
-    expect(
+    assert.equal(main.view.element.contains(replacement.element), true);
+    assert.equal(workspace.querySelectorAll(".toolbar").length, 1);
+    assert.notEqual(
       document.head.querySelector(
         'link[href="lumine://toolbar/iconsets/mdi/materialdesignicons.css"]',
       ),
-    ).not.toBeNull();
-    expect(
+      null,
+    );
+    assert.equal(
       document.head.querySelector(
         'link[href="lumine://toolbar/iconsets/font-awesome/font-awesome.css"]',
       ),
-    ).toBeNull();
+      null,
+    );
   });
 });

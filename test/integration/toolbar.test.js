@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("toolbar", () => {
   let main;
   let workspaceElement;
@@ -10,7 +12,7 @@ describe("toolbar", () => {
     const pack = await lumine.packages.activatePackage("toolbar");
     main = pack.mainModule;
     workspaceElement = lumine.views.getView(lumine.workspace);
-    jasmine.attachToDOM(workspaceElement);
+    globalThis.attachToDOM(workspaceElement);
   });
 
   afterEach(async () => {
@@ -21,18 +23,18 @@ describe("toolbar", () => {
     main
       .provideToolbar()("spec")
       .addButton({ text: "Action", callback() {} });
-    expect(main.view.panel.getItem()).toBe(main.view.element);
-    expect(main.view.element.classList.contains("toolbar-vertical")).toBe(true);
+    assert.equal(main.view.panel.getItem(), main.view.element);
+    assert.equal(main.view.element.classList.contains("toolbar-vertical"), true);
   });
 
   it("reports menu position choices when settings change outside the menu", () => {
     const state = (command) =>
       lumine.commands.getCommandState(command, { target: workspaceElement });
-    expect(state("toolbar:toggle")).toBeNull();
-    expect(state("toolbar:position-left")).toEqual({ type: "radio", checked: true });
+    assert.equal(state("toolbar:toggle"), null);
+    assert.deepEqual(state("toolbar:position-left"), { type: "radio", checked: true });
     lumine.config.set("toolbar.position", "Right");
-    expect(state("toolbar:position-left").checked).toBe(false);
-    expect(state("toolbar:position-right").checked).toBe(true);
+    assert.equal(state("toolbar:position-left").checked, false);
+    assert.equal(state("toolbar:position-right").checked, true);
   });
 
   it("accepts a native control constructed in an auxiliary document", async () => {
@@ -41,33 +43,33 @@ describe("toolbar", () => {
       const element = extra.getDocument().createElement("span");
       element.textContent = "Auxiliary control";
       const item = main.provideToolbar()("spec").addItem({ element });
-      expect(item.element).toBe(element);
-      expect(main.view.element.contains(element)).toBeTrue();
-      expect(element.ownerDocument).toBe(document);
+      assert.equal(item.element, element);
+      assert.equal(main.view.element.contains(element), true);
+      assert.equal(element.ownerDocument, document);
     } finally {
       await lumine.workspace.discardEditorWindows();
     }
   });
 
   it("reserves no workspace space without controls, including spacer-only groups", () => {
-    expect(workspaceElement.querySelector(".toolbar")).toBeNull();
+    assert.equal(workspaceElement.querySelector(".toolbar"), null);
     main.provideToolbar()("spec").addSpacer();
     lumine.commands.dispatch(workspaceElement, "toolbar:position-bottom");
-    expect(main.view.panel).toBeNull();
-    expect(workspaceElement.querySelector(".toolbar")).toBeNull();
-    expect(lumine.config.get("toolbar.visible")).toBe(true);
+    assert.equal(main.view.panel, null);
+    assert.equal(workspaceElement.querySelector(".toolbar"), null);
+    assert.equal(lumine.config.get("toolbar.visible"), true);
   });
 
   it("undocks after the last control is removed and returns when a control is added", () => {
     const group = main.provideToolbar()("spec");
     group.addSpacer();
     const button = group.addButton({ text: "Action", callback() {} });
-    expect(workspaceElement.querySelector(".toolbar")).toBe(main.view.element);
+    assert.equal(workspaceElement.querySelector(".toolbar"), main.view.element);
     button.destroy();
-    expect(main.view.panel).toBeNull();
-    expect(workspaceElement.querySelector(".toolbar")).toBeNull();
+    assert.equal(main.view.panel, null);
+    assert.equal(workspaceElement.querySelector(".toolbar"), null);
     group.addButton({ text: "Another", callback() {} });
-    expect(workspaceElement.querySelector(".toolbar")).toBe(main.view.element);
+    assert.equal(workspaceElement.querySelector(".toolbar"), main.view.element);
   });
 
   it("does not reveal new controls when the toolbar is disabled in settings", () => {
@@ -75,9 +77,9 @@ describe("toolbar", () => {
     main
       .provideToolbar()("spec")
       .addButton({ text: "Action", callback() {} });
-    expect(workspaceElement.querySelector(".toolbar")).toBeNull();
+    assert.equal(workspaceElement.querySelector(".toolbar"), null);
     lumine.config.set("toolbar.visible", true);
-    expect(workspaceElement.querySelector(".toolbar")).toBe(main.view.element);
+    assert.equal(workspaceElement.querySelector(".toolbar"), main.view.element);
   });
 
   it("closes the center editor from a toolbar control while retaining the toolbar", async () => {
@@ -89,8 +91,8 @@ describe("toolbar", () => {
 
     await lumine.commands.dispatch(button.element, "core:close");
 
-    expect(workspaceElement.querySelector(".toolbar")).toBe(main.view.element);
-    expect(editor.isDestroyed()).toBe(true);
+    assert.equal(workspaceElement.querySelector(".toolbar"), main.view.element);
+    assert.equal(editor.isDestroyed(), true);
   });
 
   it("adds grouped controls in priority order", () => {
@@ -100,21 +102,21 @@ describe("toolbar", () => {
     const first = group.addButton({ text: "First", callback() {}, priority: 10 });
     const spacer = group.addSpacer({ priority: 15 });
 
-    expect(main.view.items).toEqual([first, spacer, later]);
-    expect(main.view.element.textContent).toBe("FirstLater");
+    assert.deepEqual(main.view.items, [first, spacer, later]);
+    assert.equal(main.view.element.textContent, "FirstLater");
   });
 
   it("loads bundled icon styles only when their iconset is used", async () => {
     const selector = 'link[href="lumine://toolbar/iconsets/mdi/materialdesignicons.css"]';
-    expect(document.head.querySelector(selector)).toBeNull();
+    assert.equal(document.head.querySelector(selector), null);
 
     main
       .provideToolbar()("spec")
       .addButton({ icon: "settings", iconset: "mdi", callback() {} });
 
-    expect(document.head.querySelector(selector)).not.toBeNull();
+    assert.notEqual(document.head.querySelector(selector), null);
     await lumine.packages.deactivatePackage("toolbar");
-    expect(document.head.querySelector(selector)).toBeNull();
+    assert.equal(document.head.querySelector(selector), null);
   });
 
   it("names icon-only controls and uses the toolbar style for all controls", () => {
@@ -128,18 +130,18 @@ describe("toolbar", () => {
       callback() {},
     });
 
-    expect(icon.element.getAttribute("aria-label")).toBe("Open settings");
+    assert.equal(icon.element.getAttribute("aria-label"), "Open settings");
     for (const control of [icon, labeled, badged]) {
-      expect(control.element).toHaveClass("toolbar-button");
-      expect(control.element).not.toHaveClass("icon-button");
+      assert.ok(control.element.classList.contains("toolbar-button"));
+      assert.ok(!control.element.classList.contains("icon-button"));
     }
   });
 
-  it("dispatches command callbacks without stealing editor focus", async () => {
+  it("dispatches command callbacks without stealing editor focus", async (t) => {
     const editor = await lumine.workspace.open();
     const editorElement = lumine.views.getView(editor);
     editorElement.focus();
-    const command = jasmine.createSpy("command");
+    const command = t.mock.fn();
     const disposable = lumine.commands.add(editorElement, "spec:toolbar-command", command);
     const button = main.provideToolbar()("spec").addButton({
       icon: "gear",
@@ -149,24 +151,24 @@ describe("toolbar", () => {
     button.element.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     button.element.click();
 
-    expect(command).toHaveBeenCalled();
-    expect(editorElement.contains(document.activeElement)).toBe(true);
+    assert.ok(command.mock.callCount() > 0);
+    assert.equal(editorElement.contains(document.activeElement), true);
     disposable.dispose();
     editor.destroy();
   });
 
-  it("tracks selected and enabled button state", () => {
+  it("tracks selected and enabled button state", (t) => {
     const button = main
       .provideToolbar()("spec")
       .addButton({ callback() {} });
-    const callback = jasmine.createSpy("callback");
+    const callback = t.mock.fn();
     button.options.callback = callback;
 
     button.setSelected(true);
-    expect(button.getSelected()).toBe(true);
+    assert.equal(button.getSelected(), true);
     button.setEnabled(false);
     button.element.click();
-    expect(callback).not.toHaveBeenCalled();
+    assert.equal(callback.mock.callCount(), 0);
   });
 
   it("removes only controls owned by a group", () => {
@@ -178,8 +180,8 @@ describe("toolbar", () => {
 
     first.removeItems();
 
-    expect(main.view.items.length).toBe(1);
-    expect(main.view.items[0].group).toBe("second");
+    assert.equal(main.view.items.length, 1);
+    assert.equal(main.view.items[0].group, "second");
   });
 
   it("moves between workspace edges through commands", () => {
@@ -189,8 +191,8 @@ describe("toolbar", () => {
     lumine.commands.dispatch(workspaceElement, "toolbar:position-bottom");
     const footer = lumine.views.getView(lumine.workspace.panelContainers.footer);
 
-    expect(footer.querySelector(".toolbar")).toBe(main.view.element);
-    expect(main.view.element.classList.contains("toolbar-horizontal")).toBe(true);
+    assert.equal(footer.querySelector(".toolbar"), main.view.element);
+    assert.equal(main.view.element.classList.contains("toolbar-horizontal"), true);
   });
 
   it("toggles visibility and removes its panel on deactivation", async () => {
@@ -198,11 +200,11 @@ describe("toolbar", () => {
       .provideToolbar()("spec")
       .addButton({ text: "Action", callback() {} });
     lumine.commands.dispatch(workspaceElement, "toolbar:toggle");
-    expect(workspaceElement.querySelector(".toolbar")).toBeNull();
+    assert.equal(workspaceElement.querySelector(".toolbar"), null);
     lumine.commands.dispatch(workspaceElement, "toolbar:toggle");
-    expect(workspaceElement.querySelector(".toolbar")).toBe(main.view.element);
+    assert.equal(workspaceElement.querySelector(".toolbar"), main.view.element);
 
     await lumine.packages.deactivatePackage("toolbar");
-    expect(workspaceElement.querySelector(".toolbar")).toBeNull();
+    assert.equal(workspaceElement.querySelector(".toolbar"), null);
   });
 });
