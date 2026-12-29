@@ -67,12 +67,24 @@
   box-shadow: inset -10px 0 10px -12px var(--text-color);
 }
 
+.toolbar-horizontal.gutter-start.gutter-end {
+  box-shadow:
+    inset 10px 0 10px -12px var(--text-color),
+    inset -10px 0 10px -12px var(--text-color);
+}
+
 .toolbar-vertical.gutter-start {
   box-shadow: inset 0 10px 10px -12px var(--text-color);
 }
 
 .toolbar-vertical.gutter-end {
   box-shadow: inset 0 -10px 10px -12px var(--text-color);
+}
+
+.toolbar-vertical.gutter-start.gutter-end {
+  box-shadow:
+    inset 0 10px 10px -12px var(--text-color),
+    inset 0 -10px 10px -12px var(--text-color);
 }
 
 .toolbar-12px {

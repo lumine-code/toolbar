@@ -27,6 +27,82 @@ describe("toolbar", () => {
     assert.equal(main.view.element.classList.contains("toolbar-vertical"), true);
   });
 
+  it("keeps a focused vertical control mounted when horizontal width settings change", (t) => {
+    const previous = lumine.config.get("toolbar.fullWidth");
+    t.after(() => lumine.config.set("toolbar.fullWidth", previous));
+    const control = document.createElement("input");
+    main.provideToolbar()("spec").addItem({ element: control });
+    const panel = main.view.panel;
+    control.focus();
+    lumine.config.set("toolbar.fullWidth", !previous);
+    assert.equal(main.view.panel, panel);
+    assert.equal(document.activeElement, control);
+  });
+
+  for (const [position, size, offset] of [
+    ["Left", "height", "scrollTop"],
+    ["Top", "width", "scrollLeft"],
+  ]) {
+    it(`tracks both ${position} overflow shadows across a local resize and a scroll`, async (t) => {
+      const previous = lumine.config.get("toolbar.useGutter");
+      t.after(() => lumine.config.set("toolbar.useGutter", previous));
+      lumine.config.set("toolbar.position", position);
+      lumine.config.set("toolbar.useGutter", true);
+      const control = document.createElement("div");
+      control.style.flex = "none";
+      control.style[size] = "40px";
+      main.provideToolbar()("spec").addItem({ element: control });
+      const bar = main.view.element;
+      bar.style[size] = "120px";
+      bar.style.setProperty("--text-color", "red");
+      const has = (side) => bar.classList.contains(`gutter-${side}`);
+      await globalThis.waitForFrames(() => !main.view.gutterFrame.pending);
+      assert.equal(has("end"), false);
+      control.style[size] = "360px";
+      await globalThis.waitForFrames(() => has("end"), {
+        description: "larger control overflows the toolbar",
+      });
+      assert.equal(has("start"), false);
+      bar[offset] = 60;
+      await globalThis.waitForFrames(() => has("start") && has("end"), {
+        description: "both edges overflow",
+      });
+      assert.equal(getComputedStyle(bar).boxShadow.match(/inset/g)?.length, 2);
+      bar[offset] = 500;
+      await globalThis.waitForFrames(() => !has("end"), {
+        description: "end of controls is visible",
+      });
+      assert.equal(has("start"), true);
+      bar.style[size] = "500px";
+      await globalThis.waitForFrames(() => !has("start") && !has("end"));
+      bar.style[size] = "120px";
+      await globalThis.waitForFrames(() => has("end"), {
+        description: "a narrower panel clips controls",
+      });
+      lumine.config.set("toolbar.useGutter", false);
+      assert.equal(has("end"), false);
+      assert.equal(main.view.gutterFrame.pending, false);
+    });
+  }
+
+  it("places horizontal shadows on the clipped edges of a right-to-left strip", async (t) => {
+    const previous = lumine.config.get("toolbar.useGutter");
+    t.after(() => lumine.config.set("toolbar.useGutter", previous));
+    lumine.config.set("toolbar.position", "Top");
+    lumine.config.set("toolbar.useGutter", true);
+    const control = document.createElement("div");
+    control.style.cssText = "flex:none;width:360px";
+    main.provideToolbar()("spec").addItem({ element: control });
+    const bar = main.view.element;
+    bar.style.width = "120px";
+    bar.style.direction = "rtl";
+    await globalThis.waitForFrames(() => bar.classList.contains("gutter-start"));
+    assert.ok(!bar.classList.contains("gutter-end"));
+    bar.scrollLeft = -500;
+    await globalThis.waitForFrames(() => bar.classList.contains("gutter-end"));
+    assert.ok(!bar.classList.contains("gutter-start"));
+  });
+
   it("reports menu position choices when settings change outside the menu", () => {
     const state = (command) =>
       lumine.commands.getCommandState(command, { target: workspaceElement });
