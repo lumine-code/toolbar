@@ -182,6 +182,23 @@ describe("toolbar", () => {
     assert.equal(main.view.element.textContent, "FirstLater");
   });
 
+  it("keeps the Devicon font on the glyph and leaves text labels in the UI font", async () => {
+    const group = main.provideToolbar()("spec");
+    const label = group.addButton({ text: "Python", callback() {} }).element;
+    const button = group.addButton({
+      iconset: "devicon",
+      icon: "python-plain",
+      text: "Python",
+      callback() {},
+    }).element;
+    await globalThis.conditionPromise(
+      () => getComputedStyle(button, "::before").content.includes("\ueb89"),
+      "load the Python glyph from the Devicon stylesheet",
+    );
+    assert.match(getComputedStyle(button, "::before").fontFamily, /devicon/i);
+    assert.equal(getComputedStyle(button).fontFamily, getComputedStyle(label).fontFamily);
+  });
+
   it("loads bundled icon styles only when their iconset is used", async () => {
     const selector = 'link[href="lumine://toolbar/iconsets/mdi/materialdesignicons.css"]';
     assert.equal(document.head.querySelector(selector), null);

@@ -5,7 +5,8 @@
 	font-style: normal;
 }
 
-[class^="devicon-"], [class*=" devicon-"] {
+/* Toolbar buttons have a separate UI label. Only the glyph uses this face. */
+.toolbar-button.devicon::before {
 	font-family: 'devicon';
 	speak: none;
 	font-style: normal;
